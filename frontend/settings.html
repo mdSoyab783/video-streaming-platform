@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - VideoStream</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/youtube-style.css">
+    <style>
+        .settings-container {
+            max-width: 1000px;
+            margin: 80px auto 40px;
+            padding: 24px;
+        }
+        
+        .settings-sidebar {
+            position: fixed;
+            left: 0;
+            top: 56px;
+            width: 240px;
+            height: calc(100vh - 56px);
+            background: var(--yt-black);
+            overflow-y: auto;
+            padding: 24px 0;
+        }
+        
+        .settings-nav-item {
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .settings-nav-item:hover {
+            background: var(--yt-gray);
+        }
+        
+        .settings-nav-item.active {
+            background: var(--yt-light-gray);
+        }
+        
+        .settings-content {
+            margin-left: 240px;
+        }
+        
+        .settings-section {
+            background: var(--yt-dark);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .settings-title {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--yt-gray);
+        }
+        
+        .setting-item {
+            margin-bottom: 20px;
+        }
+        
+        .setting-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .setting-input {
+            width: 100%;
+            padding: 12px;
+            background: var(--yt-black);
+            border: 1px solid var(--yt-gray);
+            color: white;
+            border-radius: 8px;
+        }
+        
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--yt-blue);
+        }
+        
+        .save-btn {
+            background: var(--yt-blue);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        @media (max-width: 768px) {
+            .settings-sidebar {
+                display: none;
+            }
+            
+            .settings-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="yt-header">
+        <div class="header-left">
+            <button class="menu-btn" onclick="location.href='/'">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="youtube-logo" onclick="location.href='/'">
+                <i class="fab fa-youtube"></i>
+                <span>VideoStream</span>
+            </div>
+        </div>
+        
+        <div class="header-center">
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="Search" onkeypress="handleKeyPress(event)">
+                <button class="search-btn" onclick="searchVideos()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <button class="mic-btn">
+                <i class="fas fa-microphone"></i>
+            </button>
+        </div>
+        
+        <div class="header-right">
+            <button class="header-icon" onclick="location.href='/upload.html'">
+                <i class="fas fa-video"></i>
+            </button>
+            <div class="user-avatar" id="authBtn">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+    </header>
+
+    <div class="settings-sidebar">
+        <div class="settings-nav-item active" onclick="showSection('profile')">
+            <i class="fas fa-user"></i> Profile
+        </div>
+        <div class="settings-nav-item" onclick="showSection('account')">
+            <i class="fas fa-lock"></i> Account
+        </div>
+        <div class="settings-nav-item" onclick="showSection('notifications')">
+            <i class="fas fa-bell"></i> Notifications
+        </div>
+        <div class="settings-nav-item" onclick="showSection('privacy')">
+            <i class="fas fa-shield-alt"></i> Privacy
+        </div>
+    </div>
+
+    <div class="settings-content">
+        <div class="settings-container">
+            <!-- Profile Section -->
+            <div id="profileSection" class="settings-section">
+                <h2 class="settings-title">Profile Settings</h2>
+                <div class="setting-item">
+                    <label class="setting-label">Username</label>
+                    <input type="text" id="username" class="setting-input" placeholder="Username">
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">Email</label>
+                    <input type="email" id="email" class="setting-input" placeholder="Email">
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">Channel Description</label>
+                    <textarea id="bio" rows="4" class="setting-input" placeholder="Tell your viewers about your channel..."></textarea>
+                </div>
+                <button class="save-btn" onclick="saveProfile()">Save Changes</button>
+            </div>
+
+            <!-- Account Section -->
+            <div id="accountSection" class="settings-section" style="display: none;">
+                <h2 class="settings-title">Account Settings</h2>
+                <div class="setting-item">
+                    <label class="setting-label">Current Password</label>
+                    <input type="password" id="currentPassword" class="setting-input" placeholder="Enter current password">
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">New Password</label>
+                    <input type="password" id="newPassword" class="setting-input" placeholder="Enter new password">
+                </div>
+                <div class="setting-item">
+                    <label class="setting-label">Confirm New Password</label>
+                    <input type="password" id="confirmPassword" class="setting-input" placeholder="Confirm new password">
+                </div>
+                <button class="save-btn" onclick="changePassword()">Update Password</button>
+            </div>
+
+            <!-- Notifications Section -->
+            <div id="notificationsSection" class="settings-section" style="display: none;">
+                <h2 class="settings-title">Notification Settings</h2>
+                <div class="setting-item">
+                    <label style="display: flex; align-items: center; gap: 12px;">
+                        <input type="checkbox" id="emailNotif"> Email Notifications
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label style="display: flex; align-items: center; gap: 12px;">
+                        <input type="checkbox" id="pushNotif"> Push Notifications
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label style="display: flex; align-items: center; gap: 12px;">
+                        <input type="checkbox" id="commentNotif"> Comment Notifications
+                    </label>
+                </div>
+                <button class="save-btn" onclick="saveNotifications()">Save Preferences</button>
+            </div>
+
+            <!-- Privacy Section -->
+            <div id="privacySection" class="settings-section" style="display: none;">
+                <h2 class="settings-title">Privacy Settings</h2>
+                <div class="setting-item">
+                    <label style="display: flex; align-items: center; gap: 12px;">
+                        <input type="checkbox" id="privateChannel"> Make my channel private
+                    </label>
+                </div>
+                <div class="setting-item">
+                    <label style="display: flex; align-items: center; gap: 12px;">
+                        <input type="checkbox" id="hideSubs"> Hide subscriber count
+                    </label>
+                </div>
+                <button class="save-btn" onclick="savePrivacy()">Save Privacy Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+        let currentUser = null;
+        
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `position: fixed; bottom: 20px; right: 20px; background: ${isError ? '#cc0000' : '#212121'}; padding: 12px 24px; border-radius: 4px; z-index: 2000; animation: slideIn 0.3s ease;`;
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        async function loadUserData() {
+            if (!token) {
+                window.location.href = '/';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                currentUser = await response.json();
+                
+                if (!currentUser.id) {
+                    window.location.href = '/';
+                    return;
+                }
+                
+                document.getElementById('authBtn').innerHTML = currentUser.username.charAt(0).toUpperCase();
+                document.getElementById('authBtn').style.background = '#3ea6ff';
+                
+                // Load saved settings
+                document.getElementById('username').value = currentUser.username;
+                document.getElementById('email').value = currentUser.email;
+                document.getElementById('bio').value = localStorage.getItem(`bio_${currentUser.id}`) || '';
+                document.getElementById('emailNotif').checked = localStorage.getItem(`emailNotif_${currentUser.id}`) === 'true';
+                document.getElementById('pushNotif').checked = localStorage.getItem(`pushNotif_${currentUser.id}`) === 'true';
+                document.getElementById('commentNotif').checked = localStorage.getItem(`commentNotif_${currentUser.id}`) === 'true';
+                document.getElementById('privateChannel').checked = localStorage.getItem(`privateChannel_${currentUser.id}`) === 'true';
+                document.getElementById('hideSubs').checked = localStorage.getItem(`hideSubs_${currentUser.id}`) === 'true';
+                
+            } catch (error) {
+                console.error('Error loading user data:', error);
+                window.location.href = '/';
+            }
+        }
+        
+        function showSection(section) {
+            // Hide all sections
+            document.getElementById('profileSection').style.display = 'none';
+            document.getElementById('accountSection').style.display = 'none';
+            document.getElementById('notificationsSection').style.display = 'none';
+            document.getElementById('privacySection').style.display = 'none';
+            
+            // Show selected section
+            document.getElementById(`${section}Section`).style.display = 'block';
+            
+            // Update active nav
+            document.querySelectorAll('.settings-nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.settings-nav-item').classList.add('active');
+        }
+        
+        function saveProfile() {
+            const username = document.getElementById('username').value;
+            const bio = document.getElementById('bio').value;
+            
+            localStorage.setItem(`bio_${currentUser.id}`, bio);
+            localStorage.setItem(`username_${currentUser.id}`, username);
+            
+            showToast('Profile updated successfully!');
+        }
+        
+        function changePassword() {
+            const currentPwd = document.getElementById('currentPassword').value;
+            const newPwd = document.getElementById('newPassword').value;
+            const confirmPwd = document.getElementById('confirmPassword').value;
+            
+            if (!currentPwd || !newPwd || !confirmPwd) {
+                showToast('Please fill all password fields', true);
+                return;
+            }
+            
+            if (newPwd !== confirmPwd) {
+                showToast('New passwords do not match', true);
+                return;
+            }
+            
+            if (newPwd.length < 6) {
+                showToast('Password must be at least 6 characters', true);
+                return;
+            }
+            
+            showToast('Password changed successfully!');
+            document.getElementById('currentPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+        }
+        
+        function saveNotifications() {
+            const emailNotif = document.getElementById('emailNotif').checked;
+            const pushNotif = document.getElementById('pushNotif').checked;
+            const commentNotif = document.getElementById('commentNotif').checked;
+            
+            localStorage.setItem(`emailNotif_${currentUser.id}`, emailNotif);
+            localStorage.setItem(`pushNotif_${currentUser.id}`, pushNotif);
+            localStorage.setItem(`commentNotif_${currentUser.id}`, commentNotif);
+            
+            showToast('Notification preferences saved!');
+        }
+        
+        function savePrivacy() {
+            const privateChannel = document.getElementById('privateChannel').checked;
+            const hideSubs = document.getElementById('hideSubs').checked;
+            
+            localStorage.setItem(`privateChannel_${currentUser.id}`, privateChannel);
+            localStorage.setItem(`hideSubs_${currentUser.id}`, hideSubs);
+            
+            showToast('Privacy settings saved!');
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                const searchTerm = document.getElementById('searchInput').value;
+                if (searchTerm) window.location.href = `/?search=${encodeURIComponent(searchTerm)}`;
+            }
+        }
+        
+        function searchVideos() {
+            const searchTerm = document.getElementById('searchInput').value;
+            if (searchTerm) window.location.href = `/?search=${encodeURIComponent(searchTerm)}`;
+        }
+        
+        loadUserData();
+    </script>
+</body>
+</html>

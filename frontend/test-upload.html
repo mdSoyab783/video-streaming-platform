@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Video Upload</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #0a0a0a; color: white; }
+        .container { max-width: 600px; margin: 0 auto; }
+        form { background: #1a1a1a; padding: 20px; border-radius: 8px; }
+        input, button { width: 100%; padding: 10px; margin: 10px 0; }
+        button { background: #0066ff; color: white; border: none; cursor: pointer; }
+        .result { margin-top: 20px; padding: 10px; background: #2a2a2a; border-radius: 8px; }
+        .error { color: #ff4444; }
+        .success { color: #00cc66; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Test Video Upload</h1>
+        <form id="uploadForm">
+            <input type="text" name="title" placeholder="Video Title" required>
+            <input type="text" name="description" placeholder="Description">
+            <select name="category">
+                <option>Gaming</option>
+                <option>Music</option>
+                <option>Technology</option>
+                <option>Other</option>
+            </select>
+            <input type="file" name="video" accept="video/*" required>
+            <button type="submit">Upload Video</button>
+        </form>
+        <div id="result" class="result"></div>
+    </div>
+    
+    <script>
+        document.getElementById('uploadForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = '<div>Uploading... Please wait...</div>';
+            
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    resultDiv.innerHTML = `<div class="success">✅ Upload successful! Video ID: ${data.videoId}</div>
+                                          <div><a href="/watch.html?id=${data.videoId}" target="_blank">Watch Video</a></div>`;
+                    e.target.reset();
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Upload failed: ${data.error || 'Unknown error'}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        };
+    </script>
+</body>
+</html>

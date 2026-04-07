@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in - VideoStream</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #0f0f0f;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-blob {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(62, 166, 255, 0.1) 0%, rgba(62, 166, 255, 0) 70%);
+            border-radius: 50%;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .bg-blob:nth-child(1) { top: -200px; left: -200px; animation-delay: 0s; }
+        .bg-blob:nth-child(2) { bottom: -200px; right: -200px; animation-delay: 5s; width: 600px; height: 600px; }
+        .bg-blob:nth-child(3) { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 800px; height: 800px; animation-duration: 25s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+            33% { transform: translate(50px, -50px) scale(1.1); opacity: 0.5; }
+            66% { transform: translate(-50px, 50px) scale(0.9); opacity: 0.4; }
+        }
+
+        /* Particles */
+        .particle {
+            position: absolute;
+            background: rgba(62, 166, 255, 0.3);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat linear infinite;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Main Container */
+        .auth-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+            animation: slideUp 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Card */
+        .auth-card {
+            background: #212121;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+            border: 1px solid #3d3d3d;
+        }
+
+        /* Header */
+        .auth-header {
+            padding: 32px 32px 0;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo i {
+            color: #ff0000;
+            font-size: 36px;
+        }
+
+        .logo span {
+            background: linear-gradient(135deg, #fff, #3ea6ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .auth-header h2 {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .auth-header p {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        /* Tabs */
+        .auth-tabs {
+            display: flex;
+            padding: 24px 32px 0;
+            gap: 24px;
+            border-bottom: 1px solid #3d3d3d;
+        }
+
+        .auth-tab {
+            padding: 12px 0;
+            cursor: pointer;
+            color: #aaa;
+            font-weight: 500;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .auth-tab:hover {
+            color: white;
+        }
+
+        .auth-tab.active {
+            color: #3ea6ff;
+        }
+
+        .auth-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #3ea6ff;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                width: 0;
+                left: 50%;
+            }
+            to {
+                width: 100%;
+                left: 0;
+            }
+        }
+
+        /* Forms */
+        .auth-form {
+            padding: 32px;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Input Groups */
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .input-group i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px 14px 48px;
+            background: #0f0f0f;
+            border: 1px solid #3d3d3d;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #3ea6ff;
+            box-shadow: 0 0 0 2px rgba(62, 166, 255, 0.1);
+        }
+
+        .input-group input:focus + i {
+            color: #3ea6ff;
+        }
+
+        .input-group input::placeholder {
+            color: #606060;
+        }
+
+        /* Password Strength */
+        .password-strength {
+            margin-top: 8px;
+            height: 4px;
+            background: #3d3d3d;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .strength-text {
+            font-size: 12px;
+            margin-top: 6px;
+            color: #aaa;
+        }
+
+        /* Button */
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            background: #3ea6ff;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .auth-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .auth-btn:hover {
+            background: #1c8bff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(62, 166, 255, 0.3);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Divider */
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 24px 0;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #3d3d3d;
+        }
+
+        .divider span {
+            padding: 0 16px;
+        }
+
+        /* Social Buttons */
+        .social-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-btn {
+            flex: 1;
+            padding: 12px;
+            background: #0f0f0f;
+            border: 1px solid #3d3d3d;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .social-btn:hover {
+            background: #1a1a1a;
+            transform: translateY(-2px);
+            border-color: #3ea6ff;
+        }
+
+        /* Message */
+        .message {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.success {
+            background: rgba(0, 204, 102, 0.1);
+            color: #00cc66;
+            border: 1px solid rgba(0, 204, 102, 0.3);
+        }
+
+        .message.error {
+            background: rgba(255, 68, 68, 0.1);
+            color: #ff4444;
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+
+        /* Loading Spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Footer Links */
+        .auth-footer {
+            text-align: center;
+            padding: 20px;
+            border-top: 1px solid #3d3d3d;
+            color: #aaa;
+            font-size: 13px;
+        }
+
+        .auth-footer a {
+            color: #3ea6ff;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .auth-container {
+                padding: 12px;
+            }
+            
+            .auth-header {
+                padding: 24px 24px 0;
+            }
+            
+            .auth-tabs {
+                padding: 16px 24px 0;
+            }
+            
+            .auth-form {
+                padding: 24px;
+            }
+            
+            .social-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation">
+        <div class="bg-blob"></div>
+        <div class="bg-blob"></div>
+        <div class="bg-blob"></div>
+    </div>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="logo">
+                    <i class="fab fa-youtube"></i>
+                    <span>VideoStream</span>
+                </div>
+                <h2 id="headerTitle">Sign in to continue</h2>
+                <p id="headerSubtitle">Welcome back! Please enter your details</p>
+            </div>
+
+            <div class="auth-tabs">
+                <div class="auth-tab active" data-tab="login" onclick="switchTab('login')">Sign In</div>
+                <div class="auth-tab" data-tab="register" onclick="switchTab('register')">Create Account</div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginForm" class="auth-form">
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="loginEmail" placeholder="Email address" autocomplete="email">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+                </div>
+                <button class="auth-btn" onclick="handleLogin()">Sign In →</button>
+                
+                <div class="divider">
+                    <span>OR</span>
+                </div>
+                
+                <div class="social-buttons">
+                    <button class="social-btn" onclick="socialLogin('google')">
+                        <i class="fab fa-google"></i> Google
+                    </button>
+                    <button class="social-btn" onclick="socialLogin('github')">
+                        <i class="fab fa-github"></i> GitHub
+                    </button>
+                </div>
+                
+                <div id="loginMessage"></div>
+            </div>
+
+            <!-- Register Form -->
+            <div id="registerForm" class="auth-form" style="display: none;">
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="regUsername" placeholder="Username" autocomplete="username">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="regEmail" placeholder="Email address" autocomplete="email">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="regPassword" placeholder="Password" onkeyup="checkPasswordStrength(this.value)">
+                    <div class="password-strength">
+                        <div class="strength-bar" id="strengthBar"></div>
+                    </div>
+                    <div class="strength-text" id="strengthText"></div>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-check-circle"></i>
+                    <input type="password" id="regConfirmPassword" placeholder="Confirm password">
+                </div>
+                <button class="auth-btn" onclick="handleRegister()">Create Account →</button>
+                
+                <div class="divider">
+                    <span>OR</span>
+                </div>
+                
+                <div class="social-buttons">
+                    <button class="social-btn" onclick="socialLogin('google')">
+                        <i class="fab fa-google"></i> Sign up with Google
+                    </button>
+                    <button class="social-btn" onclick="socialLogin('github')">
+                        <i class="fab fa-github"></i> Sign up with GitHub
+                    </button>
+                </div>
+                
+                <div id="registerMessage"></div>
+            </div>
+
+            <div class="auth-footer">
+                By continuing, you agree to VideoStream's 
+                <a href="#">Terms of Service</a> and 
+                <a href="#">Privacy Policy</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Create particles
+        function createParticles() {
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                const size = Math.random() * 4 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.animationDuration = `${Math.random() * 15 + 10}s`;
+                particle.style.animationDelay = `${Math.random() * 5}s`;
+                document.body.appendChild(particle);
+            }
+        }
+
+        // Password strength checker
+        function checkPasswordStrength(password) {
+            let strength = 0;
+            const strengthBar = document.getElementById('strengthBar');
+            const strengthText = document.getElementById('strengthText');
+            
+            if (password.length >= 6) strength++;
+            if (password.length >= 10) strength++;
+            if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength++;
+            if (password.match(/[0-9]/)) strength++;
+            if (password.match(/[^a-zA-Z0-9]/)) strength++;
+            
+            const percentage = (strength / 5) * 100;
+            strengthBar.style.width = `${percentage}%`;
+            
+            if (strength <= 2) {
+                strengthBar.style.background = '#ff4444';
+                strengthText.textContent = 'Weak password';
+            } else if (strength <= 3) {
+                strengthBar.style.background = '#ffaa00';
+                strengthText.textContent = 'Medium password';
+            } else if (strength <= 4) {
+                strengthBar.style.background = '#00cc66';
+                strengthText.textContent = 'Strong password';
+            } else {
+                strengthBar.style.background = '#3ea6ff';
+                strengthText.textContent = 'Very strong password!';
+            }
+        }
+
+        // Show message
+        function showMessage(elementId, message, type) {
+            const messageDiv = document.getElementById(elementId);
+            messageDiv.innerHTML = `<div class="message ${type}">${message}</div>`;
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        // Switch tabs
+        function switchTab(tab) {
+            const loginTab = document.querySelector('[data-tab="login"]');
+            const registerTab = document.querySelector('[data-tab="register"]');
+            const loginForm = document.getElementById('loginForm');
+            const registerForm = document.getElementById('registerForm');
+            const headerTitle = document.getElementById('headerTitle');
+            const headerSubtitle = document.getElementById('headerSubtitle');
+            
+            if (tab === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+                headerTitle.textContent = 'Sign in to continue';
+                headerSubtitle.textContent = 'Welcome back! Please enter your details';
+                document.title = 'Sign in - VideoStream';
+            } else {
+                registerTab.classList.add('active');
+                loginTab.classList.remove('active');
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+                headerTitle.textContent = 'Create your account';
+                headerSubtitle.textContent = 'Join VideoStream and start sharing';
+                document.title = 'Sign up - VideoStream';
+            }
+        }
+
+        // Handle login
+        async function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const submitBtn = event.target;
+            const originalText = submitBtn.innerHTML;
+            
+            if (!email || !password) {
+                showMessage('loginMessage', 'Please fill in all fields', 'error');
+                return;
+            }
+            
+            submitBtn.innerHTML = '<div class="loading-spinner"></div> Signing in...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('username', data.user.username);
+                    showMessage('loginMessage', 'Login successful! Redirecting...', 'success');
+                    showWelcomeAnimation(data.user.username);
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                } else {
+                    showMessage('loginMessage', data.error || 'Login failed', 'error');
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                showMessage('loginMessage', 'Network error. Please try again.', 'error');
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Handle register
+        async function handleRegister() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+            const submitBtn = event.target;
+            const originalText = submitBtn.innerHTML;
+            
+            if (!username || !email || !password || !confirmPassword) {
+                showMessage('registerMessage', 'Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (username.length < 3) {
+                showMessage('registerMessage', 'Username must be at least 3 characters', 'error');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showMessage('registerMessage', 'Passwords do not match', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showMessage('registerMessage', 'Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            submitBtn.innerHTML = '<div class="loading-spinner"></div> Creating account...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('username', data.user.username);
+                    showMessage('registerMessage', 'Account created successfully! Redirecting...', 'success');
+                    showWelcomeAnimation(username);
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1500);
+                } else {
+                    showMessage('registerMessage', data.error || 'Registration failed', 'error');
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                showMessage('registerMessage', 'Network error. Please try again.', 'error');
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Social login
+        function socialLogin(provider) {
+            showMessage('loginMessage', `${provider} login coming soon!`, 'success');
+        }
+
+        // Welcome animation
+        function showWelcomeAnimation(username) {
+            const animation = document.createElement('div');
+            animation.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: linear-gradient(135deg, #212121, #0f0f0f);
+                color: white;
+                padding: 32px 48px;
+                border-radius: 16px;
+                z-index: 2000;
+                text-align: center;
+                animation: slideUp 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+                border: 1px solid #3d3d3d;
+                box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            `;
+            animation.innerHTML = `
+                <div style="font-size: 64px; margin-bottom: 16px; animation: bounce 0.5s ease;">🎉</div>
+                <div style="font-size: 24px; margin-bottom: 8px; font-weight: 500;">Welcome, ${username}!</div>
+                <div style="font-size: 14px; color: #aaa;">Redirecting to VideoStream...</div>
+            `;
+            document.body.appendChild(animation);
+            
+            setTimeout(() => {
+                animation.remove();
+            }, 2000);
+        }
+
+        // Enter key support
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const loginForm = document.getElementById('loginForm');
+                const registerForm = document.getElementById('registerForm');
+                if (loginForm.style.display !== 'none') {
+                    handleLogin();
+                } else if (registerForm.style.display !== 'none') {
+                    handleRegister();
+                }
+            }
+        });
+
+        // Check if already logged in
+        const token = localStorage.getItem('token');
+        if (token && window.location.pathname.includes('auth.html')) {
+            window.location.href = '/';
+        }
+
+        // Initialize
+        createParticles();
+    </script>
+</body>
+</html>

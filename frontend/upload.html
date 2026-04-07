@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Video - VideoStream</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/youtube-style.css">
+    <style>
+        .upload-container {
+            max-width: 800px;
+            margin: 80px auto 40px;
+            padding: 24px;
+        }
+        .upload-area {
+            border: 2px dashed #3d3d3d;
+            border-radius: 12px;
+            padding: 60px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover {
+            border-color: #3ea6ff;
+            background: rgba(62, 166, 255, 0.1);
+        }
+        .upload-area.drag-over {
+            border-color: #00cc66;
+            background: rgba(0, 204, 102, 0.1);
+        }
+        .form-group {
+            margin-bottom: 24px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: #212121;
+            border: 1px solid #3d3d3d;
+            color: white;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            outline: none;
+            border-color: #3ea6ff;
+        }
+        .submit-btn {
+            background: #3ea6ff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            width: 100%;
+        }
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .preview-container {
+            margin-top: 20px;
+            display: none;
+        }
+        video {
+            width: 100%;
+            border-radius: 8px;
+            max-height: 300px;
+        }
+        .file-info {
+            background: #212121;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 16px 0;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #3d3d3d;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 16px 0;
+            display: none;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #3ea6ff;
+            transition: width 0.3s;
+        }
+        .error-message {
+            background: rgba(255, 68, 68, 0.1);
+            color: #ff4444;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 16px;
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+        .success-message {
+            background: rgba(0, 204, 102, 0.1);
+            color: #00cc66;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 16px;
+            border: 1px solid rgba(0, 204, 102, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <header class="yt-header">
+        <div class="header-left">
+            <button class="menu-btn" onclick="location.href='/'">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="youtube-logo" onclick="location.href='/'">
+                <i class="fab fa-youtube"></i>
+                <span>VideoStream</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-avatar" id="authBtn">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+    </header>
+
+    <div class="upload-container">
+        <h1 style="margin-bottom: 24px;"><i class="fas fa-upload"></i> Upload Video</h1>
+        
+        <div class="upload-area" id="dropZone">
+            <i class="fas fa-cloud-upload-alt" style="font-size: 48px; margin-bottom: 16px;"></i>
+            <h3>Drag & drop video to upload</h3>
+            <p style="color: #aaa; margin-top: 8px;">or click to browse</p>
+            <p style="color: #666; font-size: 12px; margin-top: 12px;">MP4, MOV, AVI, WEBM (Max 500MB)</p>
+        </div>
+        <input type="file" id="fileInput" accept="video/*" style="display:none">
+        
+        <div id="fileInfo"></div>
+        <div class="preview-container" id="previewContainer">
+            <video id="preview" controls></video>
+        </div>
+        
+        <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        
+        <form id="uploadForm">
+            <div class="form-group">
+                <label><i class="fas fa-heading"></i> Title *</label>
+                <input type="text" id="title" placeholder="Video title" required>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-align-left"></i> Description</label>
+                <textarea id="description" rows="4" placeholder="Tell viewers about your video..."></textarea>
+            </div>
+            <div class="form-group">
+                <label><i class="fas fa-tag"></i> Category</label>
+                <select id="category">
+                    <option value="Gaming">🎮 Gaming</option>
+                    <option value="Music">🎵 Music</option>
+                    <option value="Education">📚 Education</option>
+                    <option value="Entertainment">🎭 Entertainment</option>
+                    <option value="Sports">⚽ Sports</option>
+                    <option value="Technology">💻 Technology</option>
+                    <option value="Travel">✈️ Travel</option>
+                    <option value="Food">🍳 Food</option>
+                    <option value="Fashion">👗 Fashion</option>
+                    <option value="Other">🎬 Other</option>
+                </select>
+            </div>
+            <button type="submit" class="submit-btn" id="uploadBtn">
+                <i class="fas fa-cloud-upload-alt"></i> Publish Video
+            </button>
+        </form>
+        
+        <div id="message"></div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+        let currentUser = null;
+        let selectedFile = null;
+        
+        // Check authentication
+        if (!token) {
+            window.location.href = '/auth.html';
+        }
+        
+        // Load user info
+        fetch('/api/me', { 
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(res => res.json())
+        .then(user => {
+            if (user && user.id) {
+                currentUser = user;
+                document.getElementById('authBtn').innerHTML = user.username.charAt(0).toUpperCase();
+                document.getElementById('authBtn').style.background = '#3ea6ff';
+            } else {
+                window.location.href = '/auth.html';
+            }
+        })
+        .catch(() => {
+            window.location.href = '/auth.html';
+        });
+        
+        function showMessage(message, isError = false) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = `<div class="${isError ? 'error-message' : 'success-message'}">
+                <i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'}"></i> ${message}
+            </div>`;
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+            }, 5000);
+        }
+        
+        // Drag and drop
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        
+        dropZone.onclick = () => fileInput.click();
+        
+        dropZone.ondragover = (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        };
+        
+        dropZone.ondragleave = () => {
+            dropZone.classList.remove('drag-over');
+        };
+        
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        };
+        
+        fileInput.onchange = (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        };
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('video/')) {
+                showMessage('Please select a video file (MP4, MOV, AVI, WEBM)', true);
+                return;
+            }
+            
+            if (file.size > 500 * 1024 * 1024) {
+                showMessage('File too large! Maximum size is 500MB', true);
+                return;
+            }
+            
+            selectedFile = file;
+            const sizeMB = (file.size / 1024 / 1024).toFixed(2);
+            document.getElementById('fileInfo').innerHTML = `
+                <div class="file-info">
+                    <i class="fas fa-check-circle" style="color: #00cc66;"></i>
+                    <strong>${file.name}</strong><br>
+                    Size: ${sizeMB} MB | Type: ${file.type}
+                </div>
+            `;
+            
+            // Preview
+            const url = URL.createObjectURL(file);
+            const preview = document.getElementById('preview');
+            preview.src = url;
+            document.getElementById('previewContainer').style.display = 'block';
+            
+            // Auto-fill title
+            document.getElementById('title').value = file.name.replace(/\.[^/.]+$/, '');
+        }
+        
+        // Upload form submission
+        document.getElementById('uploadForm').onsubmit = async (e) => {
+            e.preventDefault();
+            
+            if (!selectedFile) {
+                showMessage('Please select a video file first', true);
+                return;
+            }
+            
+            const title = document.getElementById('title').value.trim();
+            if (!title) {
+                showMessage('Please enter a video title', true);
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('video', selectedFile);
+            formData.append('title', title);
+            formData.append('description', document.getElementById('description').value);
+            formData.append('category', document.getElementById('category').value);
+            
+            const uploadBtn = document.getElementById('uploadBtn');
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+            progressBar.style.display = 'block';
+            progressFill.style.width = '0%';
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload', true);
+            xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+            
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percent = (e.loaded / e.total) * 100;
+                    progressFill.style.width = percent + '%';
+                }
+            };
+            
+            xhr.onload = () => {
+                progressBar.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Publish Video';
+                
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        showMessage('Video uploaded successfully! Redirecting...');
+                        setTimeout(() => {
+                            window.location.href = `/watch.html?id=${response.videoId}`;
+                        }, 2000);
+                    } else {
+                        showMessage('Upload failed: ' + (response.error || 'Unknown error'), true);
+                    }
+                } catch (e) {
+                    console.error('Response error:', xhr.responseText);
+                    showMessage('Upload failed. Please try again.', true);
+                }
+            };
+            
+            xhr.onerror = () => {
+                progressBar.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Publish Video';
+                showMessage('Network error. Please check your connection.', true);
+            };
+            
+            xhr.send(formData);
+        };
+    </script>
+<script src="js/fix-click.js"></script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Video Upload Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #0a0a0a;
+            color: white;
+        }
+        .upload-area {
+            border: 2px dashed #667eea;
+            padding: 40px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #00cc66;
+            background: rgba(102,126,234,0.1);
+        }
+        .upload-area.drag-over {
+            border-color: #00cc66;
+            background: rgba(0,204,102,0.1);
+        }
+        button {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        .success {
+            background: #00cc66;
+            color: white;
+        }
+        .error {
+            background: #ff4444;
+            color: white;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: white;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        .file-info {
+            background: #1a1a1a;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        h1 {
+            text-align: center;
+        }
+        .progress {
+            width: 100%;
+            height: 5px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+            display: none;
+        }
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #00cc66;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <h1>📤 Upload Video</h1>
+    
+    <div class="upload-area" id="dropZone">
+        📹 Click or Drag & Drop Video Here<br>
+        <small>MP4, MOV, AVI, WEBM (Max 500MB)</small>
+    </div>
+    
+    <input type="file" id="fileInput" accept="video/*" style="display:none">
+    
+    <div id="fileInfo"></div>
+    
+    <input type="text" id="title" placeholder="Video Title">
+    <textarea id="description" placeholder="Description" rows="3"></textarea>
+    
+    <div class="progress" id="progress">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    
+    <button id="uploadBtn">Upload Video</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const resultDiv = document.getElementById('result');
+        const fileInfo = document.getElementById('fileInfo');
+        const progress = document.getElementById('progress');
+        const progressBar = document.getElementById('progressBar');
+        
+        let selectedFile = null;
+        
+        // Click to select
+        dropZone.onclick = () => fileInput.click();
+        
+        // Drag and drop
+        dropZone.ondragover = (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        };
+        
+        dropZone.ondragleave = () => {
+            dropZone.classList.remove('drag-over');
+        };
+        
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        };
+        
+        // File input change
+        fileInput.onchange = (e) => {
+            if (e.target.files.length) {
+                handleFile(e.target.files[0]);
+            }
+        };
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('video/')) {
+                alert('Please select a video file');
+                return;
+            }
+            
+            if (file.size > 500 * 1024 * 1024) {
+                alert('File too large! Maximum 500MB');
+                return;
+            }
+            
+            selectedFile = file;
+            const sizeMB = (file.size / 1024 / 1024).toFixed(2);
+            fileInfo.innerHTML = `
+                <div class="file-info">
+                    ✅ <strong>Selected:</strong> ${file.name}<br>
+                    📦 <strong>Size:</strong> ${sizeMB} MB<br>
+                    🎬 <strong>Type:</strong> ${file.type}
+                </div>
+            `;
+            
+            // Auto-fill title from filename
+            document.getElementById('title').value = file.name.replace(/\.[^/.]+$/, '');
+        }
+        
+        async function uploadVideo() {
+            if (!selectedFile) {
+                alert('Please select a video file first');
+                return;
+            }
+            
+            const title = document.getElementById('title').value;
+            if (!title) {
+                alert('Please enter a title');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('video', selectedFile);
+            formData.append('title', title);
+            formData.append('description', document.getElementById('description').value);
+            
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading...';
+            progress.style.display = 'block';
+            progressBar.style.width = '0%';
+            resultDiv.innerHTML = '';
+            
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload', true);
+            
+            xhr.upload.onprogress = (e) => {
+                if (e.lengthComputable) {
+                    const percent = (e.loaded / e.total) * 100;
+                    progressBar.style.width = percent + '%';
+                }
+            };
+            
+            xhr.onload = () => {
+                progress.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload Video';
+                
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        resultDiv.innerHTML = `<div class="result success">✅ Upload successful!<br>File: ${response.originalName}<br>Size: ${(response.size/1024/1024).toFixed(2)} MB</div>`;
+                        fileInfo.innerHTML = '';
+                        selectedFile = null;
+                        fileInput.value = '';
+                        document.getElementById('title').value = '';
+                        document.getElementById('description').value = '';
+                    } else {
+                        resultDiv.innerHTML = `<div class="result error">❌ Upload failed: ${response.error}</div>`;
+                    }
+                } catch (e) {
+                    resultDiv.innerHTML = `<div class="result error">❌ Server error: ${xhr.responseText.substring(0, 100)}</div>`;
+                }
+            };
+            
+            xhr.onerror = () => {
+                progress.style.display = 'none';
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload Video';
+                resultDiv.innerHTML = '<div class="result error">❌ Network error. Make sure server is running.</div>';
+            };
+            
+            xhr.send(formData);
+        }
+        
+        document.getElementById('uploadBtn').onclick = uploadVideo;
+        
+        // Test API connection
+        async function testAPI() {
+            try {
+                const response = await fetch('/api/test');
+                const data = await response.json();
+                console.log('API test:', data);
+            } catch (error) {
+                console.error('API test failed:', error);
+            }
+        }
+        testAPI();
+    </script>
+</body>
+</html>

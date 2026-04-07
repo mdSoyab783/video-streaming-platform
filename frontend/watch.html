@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VideoStream - YouTube Clone</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/youtube-style.css">
+    <style>
+        .user-menu {
+            position: absolute;
+            top: 56px;
+            right: 16px;
+            background: var(--yt-dark);
+            border-radius: 12px;
+            width: 280px;
+            z-index: 1001;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .user-menu-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .user-menu-item:hover {
+            background: var(--yt-gray);
+        }
+        
+        .user-menu-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--yt-gray);
+        }
+    </style>
+</head>
+<body>
+    <header class="yt-header">
+        <div class="header-left">
+            <button class="menu-btn" onclick="location.href='/'">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <div class="youtube-logo" onclick="location.href='/'">
+                <i class="fab fa-youtube"></i>
+                <span>VideoStream</span>
+            </div>
+        </div>
+        
+        <div class="header-center">
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="Search" onkeypress="handleKeyPress(event)">
+                <button class="search-btn" onclick="searchVideos()">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <button class="mic-btn">
+                <i class="fas fa-microphone"></i>
+            </button>
+        </div>
+        
+        <div class="header-right">
+            <button class="header-icon" onclick="location.href='/upload.html'">
+                <i class="fas fa-video"></i>
+            </button>
+            <button class="header-icon">
+                <i class="fas fa-bell"></i>
+            </button>
+            <div class="user-avatar" id="authBtn" onclick="showUserMenu()">
+                <i class="fas fa-user"></i>
+            </div>
+        </div>
+    </header>
+
+    <div id="userMenu" class="user-menu" style="display: none;">
+        <div class="user-menu-header" id="userMenuHeader"></div>
+        <div class="user-menu-item" onclick="location.href='/profile.html'">
+            <i class="fas fa-user"></i> Your Channel
+        </div>
+        <div class="user-menu-item" onclick="location.href='/settings.html'">
+            <i class="fas fa-cog"></i> Settings
+        </div>
+        <hr style="border-color: var(--yt-gray); margin: 8px 0;">
+        <div class="user-menu-item" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i> Sign Out
+        </div>
+    </div>
+
+    <div class="watch-container">
+        <div>
+            <div id="content">
+                <div style="text-align: center; padding: 4rem;">
+                    <div class="spinner"></div>
+                    <p>Loading video...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="recommendations" id="recommendations"></div>
+    </div>
+
+    <div id="authModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                <h2 id="modalTitle">Sign in</h2>
+                <button onclick="closeAuthModal()" style="background: none; border: none; color: white; font-size: 24px; cursor: pointer;">&times;</button>
+            </div>
+            <div id="loginForm">
+                <input type="email" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button onclick="login()">Sign In</button>
+                <p style="text-align: center; margin-top: 16px;">New user? <a href="#" onclick="showRegister()" style="color: #3ea6ff;">Create account</a></p>
+            </div>
+            <div id="registerForm" style="display: none;">
+                <input type="text" id="regUsername" placeholder="Username">
+                <input type="email" id="regEmail" placeholder="Email">
+                <input type="password" id="regPassword" placeholder="Password (min 6 characters)">
+                <button onclick="register()">Create Account</button>
+                <p style="text-align: center; margin-top: 16px;">Already have an account? <a href="#" onclick="showLogin()" style="color: #3ea6ff;">Sign In</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const videoId = urlParams.get('id');
+        let token = localStorage.getItem('token');
+        let currentUser = null;
+        let comments = [];
+        let isSubscribed = false;
+        
+        if (token) {
+            fetch('/api/me', { headers: { 'Authorization': `Bearer ${token}` } })
+                .then(res => res.json())
+                .then(user => {
+                    if (user.id) {
+                        currentUser = user;
+                        document.getElementById('authBtn').innerHTML = user.username.charAt(0).toUpperCase();
+                        document.getElementById('authBtn').style.background = '#3ea6ff';
+                    }
+                });
+        }
+        
+        function showUserMenu() {
+            const menu = document.getElementById('userMenu');
+            if (menu.style.display === 'none') {
+                if (currentUser) {
+                    document.getElementById('userMenuHeader').innerHTML = `
+                        <strong>${escapeHtml(currentUser.username)}</strong><br>
+                        <small style="color: #aaa;">${escapeHtml(currentUser.email)}</small>
+                    `;
+                }
+                menu.style.display = 'block';
+                setTimeout(() => {
+                    document.addEventListener('click', function closeMenu(e) {
+                        if (!menu.contains(e.target) && !document.getElementById('authBtn').contains(e.target)) {
+                            menu.style.display = 'none';
+                            document.removeEventListener('click', closeMenu);
+                        }
+                    });
+                }, 0);
+            } else {
+                menu.style.display = 'none';
+            }
+        }
+        
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `position: fixed; bottom: 20px; right: 20px; background: ${isError ? '#cc0000' : '#212121'}; padding: 12px 24px; border-radius: 4px; z-index: 2000; animation: slideIn 0.3s ease;`;
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        function showAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+        function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; showLogin(); }
+        
+        function showRegister() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('registerForm').style.display = 'block';
+            document.getElementById('modalTitle').innerText = 'Create account';
+        }
+        
+        function showLogin() {
+            document.getElementById('registerForm').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('modalTitle').innerText = 'Sign in';
+        }
+        
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await response.json();
+            if (data.success) {
+                localStorage.setItem('token', data.token);
+                showToast('Signed in!');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error, true);
+            }
+        }
+        
+        async function register() {
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, email, password })
+            });
+            const data = await response.json();
+            if (data.success) {
+                localStorage.setItem('token', data.token);
+                showToast('Account created!');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error, true);
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/';
+        }
+        
+        async function loadVideo() {
+            if (!videoId) {
+                document.getElementById('content').innerHTML = '<div style="text-align: center; padding: 4rem;">No video ID provided</div>';
+                return;
+            }
+            
+            try {
+                const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+                const response = await fetch(`/api/video/${videoId}`, { headers });
+                if (!response.ok) throw new Error('Video not found');
+                const video = await response.json();
+                
+                loadComments();
+                
+                document.getElementById('content').innerHTML = `
+                    <div class="video-wrapper">
+                        <video id="videoPlayer" src="/api/stream/${video.filename}"></video>
+                        <div class="video-controls">
+                            <div class="progress-container" id="progressContainer">
+                                <div class="progress-bar" id="progressBar"></div>
+                            </div>
+                            <div class="controls-bottom">
+                                <button class="control-btn" id="playPauseBtn">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                                <button class="control-btn" id="volumeBtn">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                                <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+                                <button class="control-btn" id="fullscreenBtn" style="margin-left: auto;">
+                                    <i class="fas fa-expand"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="video-info-section">
+                        <div class="video-title-large">${escapeHtml(video.title)}</div>
+                        <div class="video-actions">
+                            <div class="action-buttons">
+                                <button class="action-btn" id="likeBtn">
+                                    <i class="fas fa-thumbs-up"></i> <span id="likeCount">${video.like_count || 0}</span>
+                                </button>
+                                <button class="action-btn" id="dislikeBtn">
+                                    <i class="fas fa-thumbs-down"></i> <span>0</span>
+                                </button>
+                                <button class="action-btn" id="shareBtn">
+                                    <i class="fas fa-share"></i> Share
+                                </button>
+                            </div>
+                        </div>
+                        <div class="channel-info">
+                            <div class="channel-detail">
+                                <div class="channel-avatar">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div>
+                                    <div style="font-weight: 500;">${escapeHtml(video.username)}</div>
+                                    <div style="font-size: 12px; color: #aaa;">${video.views} views • ${new Date(video.created_at).toLocaleDateString()}</div>
+                                </div>
+                            </div>
+                            <button class="subscribe-btn" id="subscribeBtn">Subscribe</button>
+                        </div>
+                        <div class="description">
+                            <div class="description-text" id="descriptionText">
+                                ${escapeHtml(video.description) || 'No description provided.'}
+                            </div>
+                            <div class="show-more-btn" id="showMoreBtn">Show more</div>
+                        </div>
+                    </div>
+                    <div class="comments-section">
+                        <h3 style="margin-bottom: 16px;"><i class="fas fa-comment"></i> Comments (<span id="commentCount">0</span>)</h3>
+                        ${token ? `
+                            <div class="comment-input-wrapper">
+                                <div class="comment-avatar" style="width: 40px; height: 40px;">
+                                    <i class="fas fa-user"></i>
+                                </div>
+                                <div style="flex: 1;">
+                                    <input type="text" class="comment-input-field" id="commentInput" placeholder="Add a comment...">
+                                </div>
+                            </div>
+                        ` : '<p style="color: #aaa;"><a href="#" onclick="showAuthModal()" style="color: #3ea6ff;">Sign in</a> to comment</p>'}
+                        <div id="commentsList"></div>
+                    </div>
+                `;
+                
+                initVideoPlayer();
+                
+                document.getElementById('likeBtn').addEventListener('click', toggleLike);
+                document.getElementById('shareBtn').addEventListener('click', shareVideo);
+                document.getElementById('subscribeBtn').addEventListener('click', toggleSubscribe);
+                document.getElementById('showMoreBtn').addEventListener('click', toggleDescription);
+                
+                if (token) {
+                    document.getElementById('commentInput').addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') addComment();
+                    });
+                }
+                
+                loadRecommendations();
+                
+            } catch (error) {
+                document.getElementById('content').innerHTML = `<div style="text-align: center; padding: 4rem;">Error: ${error.message}</div>`;
+            }
+        }
+        
+        function initVideoPlayer() {
+            const video = document.getElementById('videoPlayer');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const timeDisplay = document.getElementById('timeDisplay');
+            const volumeBtn = document.getElementById('volumeBtn');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            
+            function formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+            
+            function updateProgress() {
+                const percent = (video.currentTime / video.duration) * 100;
+                progressBar.style.width = percent + '%';
+                timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+            }
+            
+            video.addEventListener('loadedmetadata', () => {
+                timeDisplay.textContent = `0:00 / ${formatTime(video.duration)}`;
+            });
+            
+            video.addEventListener('timeupdate', updateProgress);
+            
+            playPauseBtn.addEventListener('click', () => {
+                if (video.paused) {
+                    video.play();
+                    playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                } else {
+                    video.pause();
+                    playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+                }
+            });
+            
+            progressContainer.addEventListener('click', (e) => {
+                const rect = progressContainer.getBoundingClientRect();
+                const percent = (e.clientX - rect.left) / rect.width;
+                video.currentTime = percent * video.duration;
+            });
+            
+            volumeBtn.addEventListener('click', () => {
+                if (video.muted) {
+                    video.muted = false;
+                    volumeBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+                } else {
+                    video.muted = true;
+                    volumeBtn.innerHTML = '<i class="fas fa-volume-mute"></i>';
+                }
+            });
+            
+            fullscreenBtn.addEventListener('click', () => {
+                const wrapper = document.querySelector('.video-wrapper');
+                if (!document.fullscreenElement) {
+                    wrapper.requestFullscreen();
+                    fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i>';
+                } else {
+                    document.exitFullscreen();
+                    fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i>';
+                }
+            });
+            
+            video.addEventListener('click', () => {
+                if (video.paused) {
+                    video.play();
+                    playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                } else {
+                    video.pause();
+                    playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+                }
+            });
+            
+            video.play();
+            playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+        }
+        
+        function loadComments() {
+            const saved = localStorage.getItem(`comments_${videoId}`);
+            comments = saved ? JSON.parse(saved) : [];
+            const commentsList = document.getElementById('commentsList');
+            const commentCount = document.getElementById('commentCount');
+            
+            if (commentCount) commentCount.innerText = comments.length;
+            
+            if (!commentsList) return;
+            
+            if (comments.length === 0) {
+                commentsList.innerHTML = '<p style="color: #aaa;">No comments yet. Be the first to comment!</p>';
+                return;
+            }
+            
+            commentsList.innerHTML = comments.map(comment => `
+                <div class="comment-card">
+                    <div class="comment-avatar" style="width: 40px; height: 40px;">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="comment-content">
+                        <div>
+                            <span class="comment-author">${escapeHtml(comment.author)}</span>
+                            <span class="comment-time">${comment.date}</span>
+                        </div>
+                        <div class="comment-text">${escapeHtml(comment.text)}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function addComment() {
+            const input = document.getElementById('commentInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            comments.unshift({
+                author: currentUser?.username || 'You',
+                text: text,
+                date: new Date().toLocaleString()
+            });
+            
+            localStorage.setItem(`comments_${videoId}`, JSON.stringify(comments));
+            input.value = '';
+            loadComments();
+            showToast('Comment added!');
+        }
+        
+        async function toggleLike() {
+            if (!token) {
+                showToast('Please sign in to like', true);
+                showAuthModal();
+                return;
+            }
+            
+            const response = await fetch(`/api/like/${videoId}`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                document.getElementById('likeCount').innerText = data.likeCount;
+                showToast(data.liked ? 'Liked!' : 'Unliked');
+            }
+        }
+        
+        function shareVideo() {
+            navigator.clipboard.writeText(window.location.href);
+            showToast('Link copied to clipboard!');
+        }
+        
+        function toggleSubscribe() {
+            const btn = document.getElementById('subscribeBtn');
+            if (!isSubscribed) {
+                btn.textContent = 'Subscribed';
+                btn.classList.add('subscribed');
+                showToast('Subscribed!');
+                isSubscribed = true;
+            } else {
+                btn.textContent = 'Subscribe';
+                btn.classList.remove('subscribed');
+                showToast('Unsubscribed');
+                isSubscribed = false;
+            }
+        }
+        
+        function toggleDescription() {
+            const desc = document.getElementById('descriptionText');
+            const btn = document.getElementById('showMoreBtn');
+            desc.classList.toggle('expanded');
+            btn.textContent = desc.classList.contains('expanded') ? 'Show less' : 'Show more';
+        }
+        
+        async function loadRecommendations() {
+            const response = await fetch('/api/videos');
+            const data = await response.json();
+            const videos = (data.videos || []).filter(v => v.id !== videoId).slice(0, 10);
+            const container = document.getElementById('recommendations');
+            
+            if (videos.length === 0) {
+                container.innerHTML = '<p>No recommendations</p>';
+                return;
+            }
+            
+            container.innerHTML = videos.map(video => `
+                <div class="recommendation-item" onclick="location.href='/watch.html?id=${video.id}'">
+                    <div class="rec-thumbnail">
+                        <img style="width: 100%; height: 100%; object-fit: cover;" src="${video.thumbnail || 'https://via.placeholder.com/168x94/272727/ffffff?text=Video'}" alt="Thumbnail">
+                    </div>
+                    <div class="rec-info">
+                        <div class="rec-title">${escapeHtml(video.title)}</div>
+                        <div class="rec-channel">${escapeHtml(video.username)}</div>
+                        <div class="rec-stats">${video.views || 0} views</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                const searchTerm = document.getElementById('searchInput').value;
+                if (searchTerm) window.location.href = `/?search=${encodeURIComponent(searchTerm)}`;
+            }
+        }
+        
+        function searchVideos() {
+            const searchTerm = document.getElementById('searchInput').value;
+            if (searchTerm) window.location.href = `/?search=${encodeURIComponent(searchTerm)}`;
+        }
+        
+        loadVideo();
+    </script>
+<script src="js/fix-click.js"></script>
+</body>
+</html>
+
+<!-- Subscribe Button Section -->
+<div class="channel-info">
+  <div class="channel-details">
+    <div class="channel-avatar">
+      <i class="fas fa-user"></i>
+    </div>
+    <div class="channel-name">
+      <h3 id="channel-name">Channel Name</h3>
+      <div class="channel-stats">
+        <span><span id="subscriber-count">0</span> subscribers</span>
+      </div>
+    </div>
+  </div>
+  <button id="subscribe-button" class="subscribe-btn">
+    <i class="fas fa-bell"></i>
+    <span>Subscribe</span>
+  </button>
+</div>
+
+<!-- Subscribe Button Section -->
+<div class="channel-info">
+  <div class="channel-details">
+    <div class="channel-avatar">
+      <i class="fas fa-user"></i>
+    </div>
+    <div class="channel-name">
+      <h3 id="channel-name">Channel Name</h3>
+      <div class="channel-stats">
+        <span><span id="subscriber-count">0</span> subscribers</span>
+      </div>
+    </div>
+  </div>
+  <button id="subscribe-button" class="subscribe-btn">
+    <i class="fas fa-bell"></i>
+    <span>Subscribe</span>
+  </button>
+</div>
